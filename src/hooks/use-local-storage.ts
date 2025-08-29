@@ -3,28 +3,30 @@
 import { useState, useEffect, Dispatch, SetStateAction } from 'react';
 
 export function useLocalStorage<T>(key: string, initialValue: T): [T, Dispatch<SetStateAction<T>>] {
-  const [value, setValue] = useState<T>(() => {
-    // This part runs only on initial render, and only on the client.
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
-    try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      console.error(error);
-      return initialValue;
-    }
-  });
+  const [value, setValue] = useState<T>(initialValue);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // This effect runs only on the client, after hydration.
+    setIsMounted(true);
     try {
-      window.localStorage.setItem(key, JSON.stringify(value));
+      const item = window.localStorage.getItem(key);
+      if (item) {
+        setValue(JSON.parse(item));
+      }
     } catch (error) {
       console.error(error);
     }
-  }, [key, value]);
+  }, [key]);
+
+  useEffect(() => {
+    if (isMounted) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }, [key, value, isMounted]);
 
   return [value, setValue];
 }
