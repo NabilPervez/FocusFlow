@@ -15,19 +15,21 @@ interface TimeBlockingCalendarProps {
   onDragStart: (e: React.DragEvent<HTMLDivElement>, taskId: string) => void;
   onDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
   onDragEnd: () => void;
-  onDropOnCalendar: (e: React.DragEvent<HTMLDivElement>, time: string) => void;
+  onDropOnCalendar: (e: React.DragEvent<HTMLDivElement>, time: string, startMinutes: number) => void;
   suggestSchedule: () => void;
   resetSchedule: () => void;
   draggedTaskId: string | null;
   onUpdateTask: (task: Task) => void;
 }
 
-const timeSlots = Array.from({ length: 10 }, (_, i) => {
-  const hour = i + 8;
-  return `${hour.toString().padStart(2, '0')}:00`;
+const timeSlots = Array.from({ length: 10 * 2 }, (_, i) => {
+  const hour = 8 + Math.floor(i / 2);
+  const minute = i % 2 === 0 ? '00' : '30';
+  return `${hour.toString().padStart(2, '0')}:${minute}`;
 });
 
 const formatTime12hr = (time: string): string => {
+    if (time.endsWith(':30')) return ''; // Don't label the half-hour marks
     const [hourStr] = time.split(':');
     const hour = parseInt(hourStr, 10);
     const ampm = hour >= 12 ? 'PM' : 'AM';
@@ -49,6 +51,18 @@ export function TimeBlockingCalendar({
 }: TimeBlockingCalendarProps) {
   
   const schedulableTasks = tasks.filter(t => t.priority && !t.time);
+  const scheduledTasks = tasks.filter(t => t.time);
+
+  // Map tasks to their start minute for easier lookup
+  const tasksByStartMinute = new Map<number, Task>();
+  scheduledTasks.forEach(task => {
+    if (task.time) {
+        const [h, m] = task.time.split(':').map(Number);
+        const startMinutes = (h * 60) + m;
+        tasksByStartMinute.set(startMinutes, task);
+    }
+  });
+
 
   return (
     <Card className="p-4 md:p-6 overflow-hidden">
@@ -91,37 +105,63 @@ export function TimeBlockingCalendar({
       </div>
       
       <div className="grid grid-cols-[60px,1fr] gap-x-4">
-        {timeSlots.map((time, index) => {
-          const taskForSlot = tasks.find(t => t.time === time);
-          
-          return (
-            <React.Fragment key={time}>
-              <div className="text-right text-xs sm:text-sm text-muted-foreground relative -top-2">
-                {formatTime12hr(time)}
-              </div>
-              <div 
-                onDragOver={onDragOver} 
-                onDrop={(e) => onDropOnCalendar(e, time)}
-                className={cn(
-                  "flex items-start justify-center border-t",
-                  draggedTaskId && !taskForSlot && "bg-primary/5 transition-colors",
-                  index === timeSlots.length - 1 && "border-b",
-                  "relative"
-                )}
-                style={{ height: '60px' }}
-              >
-                {taskForSlot && (
-                  <CalendarSlot 
-                    task={taskForSlot} 
-                    onDragStart={onDragStart} 
-                    onDragEnd={onDragEnd} 
-                    draggedTaskId={draggedTaskId}
-                  />
-                )}
-              </div>
-            </React.Fragment>
-          );
-        })}
+        <div className='relative'>
+             {/* Render time labels */}
+            {timeSlots.map((time) => {
+                const label = formatTime12hr(time);
+                if (!label) return null;
+                const [h] = time.split(':').map(Number);
+                const topPosition = (h - 8) * 60; // 60px per hour
+                return (
+                    <div key={`label-${time}`} className="text-right text-xs sm:text-sm text-muted-foreground absolute w-full" style={{ top: `${topPosition - 8}px`}}>
+                        {label}
+                    </div>
+                )
+            })}
+        </div>
+        <div className="relative">
+            {/* Render drop zones and grid lines */}
+            {timeSlots.map((time, index) => {
+                const [h, m] = time.split(':').map(Number);
+                const startMinutes = (h * 60) + m;
+                const isHour = m === 0;
+
+                return (
+                    <div 
+                        key={time}
+                        onDragOver={onDragOver} 
+                        onDrop={(e) => onDropOnCalendar(e, time, startMinutes)}
+                        className={cn(
+                            "absolute w-full border-t",
+                            isHour ? 'border-border' : 'border-border/50 border-dashed',
+                            draggedTaskId && "bg-primary/5 transition-colors",
+                        )}
+                        style={{ top: `${(startMinutes - 8 * 60) / 2}px`, height: '30px' }}
+                    />
+                );
+            })}
+            
+            {/* Render scheduled tasks */}
+            {scheduledTasks.map(task => {
+                if (!task.time) return null;
+                const [h, m] = task.time.split(':').map(Number);
+                const startMinutes = (h * 60) + m;
+                const calendarStartMinutes = 8 * 60;
+                const top = startMinutes - calendarStartMinutes;
+
+                return (
+                    <CalendarSlot 
+                        key={task.id}
+                        task={task} 
+                        onDragStart={onDragStart} 
+                        onDragEnd={onDragEnd} 
+                        draggedTaskId={draggedTaskId}
+                        style={{ top: `${top}px` }}
+                    />
+                )
+            })}
+            <div className='h-[600px] w-full'></div>
+        </div>
       </div>
     </Card>
   );

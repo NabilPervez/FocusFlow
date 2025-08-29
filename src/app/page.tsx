@@ -9,6 +9,23 @@ import { AbcdePrioritization } from '@/components/focus-flow/abcde-prioritizatio
 import { TimeBlockingCalendar } from '@/components/focus-flow/time-blocking-calendar';
 import { toast } from '@/hooks/use-toast';
 
+// Helper function to convert time string "HH:mm" to minutes from midnight
+const timeToMinutes = (time: string): number => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+// Helper function to check for overlaps
+const doesOverlap = (taskA: Task, taskB: Task): boolean => {
+  if (!taskA.time || !taskB.time) return false;
+  const startA = timeToMinutes(taskA.time);
+  const endA = startA + (taskA.duration || 60);
+  const startB = timeToMinutes(taskB.time);
+  const endB = startB + (taskB.duration || 60);
+  return startA < endB && endA > startB;
+};
+
+
 export default function Home() {
   const [tasks, setTasks] = useLocalStorage<Task[]>('tasks', []);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -61,23 +78,32 @@ export default function Home() {
   
   const handleDropOnCalendar = (e: React.DragEvent<HTMLDivElement>, time: string) => {
     const taskId = e.dataTransfer.getData('taskId');
-    const task = tasks.find(t => t.id === taskId);
-    if (task) {
-      // Create a copy of tasks to modify
-      let newTasks = [...tasks];
-      // Find and unschedule any task currently in the target slot
-      const existingTaskIndex = newTasks.findIndex(t => t.time === time);
-      if (existingTaskIndex !== -1) {
-        const { time: _, ...rest } = newTasks[existingTaskIndex];
-        newTasks[existingTaskIndex] = rest;
-      }
-      // Find and update the dragged task
-      const draggedTaskIndex = newTasks.findIndex(t => t.id === taskId);
-      if (draggedTaskIndex !== -1) {
-        newTasks[draggedTaskIndex] = { ...newTasks[draggedTaskIndex], time };
-      }
-      setTasks(newTasks);
+    const draggedTask = tasks.find(t => t.id === taskId);
+    if (!draggedTask) return;
+
+    const potentialNewTask = { ...draggedTask, time };
+
+    // Check for overlap with any other task
+    const isOverlapping = tasks.some(existingTask => {
+      // Don't check against the task being dragged
+      if (existingTask.id === taskId || !existingTask.time) return false;
+      return doesOverlap(potentialNewTask, existingTask);
+    });
+
+    if (isOverlapping) {
+      toast({
+        variant: "destructive",
+        title: "Cannot Schedule Task",
+        description: "This time slot overlaps with another scheduled task.",
+      });
+      return;
     }
+
+    // Proceed with update if no overlap
+    let newTasks = tasks.map(t =>
+      t.id === taskId ? potentialNewTask : t
+    );
+    setTasks(newTasks);
   };
 
   const handleDropOnUnprioritized = (e: React.DragEvent<HTMLDivElement>) => {
@@ -94,28 +120,66 @@ export default function Home() {
   };
 
   const suggestSchedule = () => {
-    const sortedTasks = [...tasks]
-      .filter(t => t.priority && (t.priority === 'A' || t.priority === 'B' || t.priority === 'C') && !t.time)
-      .sort((a, b) => (a.priority || 'Z').localeCompare(b.priority || 'Z'));
-    
-    const timeSlots = Array.from({ length: 10 }, (_, i) => `${(i + 8).toString().padStart(2, '0')}:00`);
-    const existingTimes = new Set(tasks.map(t => t.time).filter(Boolean));
-    const availableSlots = timeSlots.filter(slot => !existingTimes.has(slot));
-
     let updatedTasks = [...tasks];
+
+    // Separate scheduled tasks from unscheduled ones
+    const scheduledTasks = updatedTasks.filter(t => t.time);
+    const unscheduledTasks = updatedTasks.filter(t => !t.time && t.priority && ['A', 'B', 'C'].includes(t.priority));
+
+    // Sort tasks to be scheduled by priority
+    unscheduledTasks.sort((a, b) => (a.priority || 'Z').localeCompare(b.priority || 'Z'));
+    
+    // Create a timeline of busy slots from already scheduled tasks
+    const busySlots: { start: number; end: number }[] = scheduledTasks.map(t => {
+        const start = timeToMinutes(t.time!);
+        const end = start + (t.duration || 60);
+        return { start, end };
+    }).sort((a,b) => a.start - b.start);
+
+    const calendarStart = 8 * 60; // 8 AM in minutes
+    const calendarEnd = 18 * 60;   // 6 PM in minutes
     let scheduledCount = 0;
-    sortedTasks.forEach(task => {
-      if (availableSlots.length > 0) {
-        const slot = availableSlots.shift();
-        if (slot) {
-          const taskIndex = updatedTasks.findIndex(t => t.id === task.id);
-          if (taskIndex !== -1) {
-            updatedTasks[taskIndex] = { ...updatedTasks[taskIndex], time: slot };
-            scheduledCount++;
-          }
+
+    for (const task of unscheduledTasks) {
+        let findSlot = false;
+        let potentialStartTime = calendarStart;
+        
+        while (!findSlot && potentialStartTime < calendarEnd) {
+            const potentialEndTime = potentialStartTime + (task.duration || 60);
+            if (potentialEndTime > calendarEnd) break; // Task doesn't fit in the calendar
+
+            let isOverlapping = false;
+            for (const busy of busySlots) {
+                if (potentialStartTime < busy.end && potentialEndTime > busy.start) {
+                    isOverlapping = true;
+                    // Jump to the end of the current busy slot to find the next available time
+                    potentialStartTime = busy.end; 
+                    break;
+                }
+            }
+
+            if (!isOverlapping) {
+                // Found a free slot
+                const hours = Math.floor(potentialStartTime / 60);
+                const minutes = potentialStartTime % 60;
+                const newTime = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+                
+                // Find the original task and update its time
+                const taskIndex = updatedTasks.findIndex(t => t.id === task.id);
+                if (taskIndex !== -1) {
+                    updatedTasks[taskIndex].time = newTime;
+                }
+                
+                // Add this newly scheduled task to busy slots and re-sort
+                busySlots.push({ start: potentialStartTime, end: potentialEndTime });
+                busySlots.sort((a, b) => a.start - b.start);
+                
+                scheduledCount++;
+                findSlot = true; // Exit the while loop for this task
+            }
         }
-      }
-    });
+    }
+
     setTasks(updatedTasks);
     toast({
       title: "Schedule Suggested",
