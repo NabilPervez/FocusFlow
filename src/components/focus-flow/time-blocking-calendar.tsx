@@ -1,13 +1,14 @@
 "use client"
 
-import React, { useState } from 'react';
+import React from 'react';
 import type { Task } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { TaskCard } from './task-card';
-import { Lightbulb, Check, X, Pencil } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { SchedulableTask } from './schedulable-task';
+import { CalendarSlot } from './calendar-slot';
+import { Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Input } from '../ui/input';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface TimeBlockingCalendarProps {
   tasks: Task[];
@@ -34,53 +35,21 @@ const formatTime12hr = (time: string): string => {
     return `${displayHour} ${ampm}`;
 };
 
-const TaskSlot = ({ task, onDragStart, onDragEnd, draggedTaskId, onUpdateTask }: { task: Task, onDragStart: any, onDragEnd: any, draggedTaskId: string | null, onUpdateTask: (task: Task) => void }) => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [duration, setDuration] = useState(task.duration || 60);
-
-  const handleUpdate = () => {
-    onUpdateTask({ ...task, duration });
-    setIsEditing(false);
-  };
-
-  const handleCancel = () => {
-    setDuration(task.duration || 60);
-    setIsEditing(false);
-  };
-
-  const height = (task.duration || 60); // 1 minute = 1px, 60px per hour slot
+export function TimeBlockingCalendar({ 
+  tasks, 
+  onDragStart, 
+  onDragOver, 
+  onDragEnd, 
+  onDropOnCalendar, 
+  suggestSchedule, 
+  draggedTaskId, 
+  onUpdateTask 
+}: TimeBlockingCalendarProps) {
   
-  return (
-    <div className="w-full relative" style={{ height: `${height}px`, minHeight: '60px' }}>
-      <TaskCard task={task} onDragStart={onDragStart} onDragEnd={onDragEnd} isDragged={draggedTaskId === task.id} />
-      <div className="absolute top-1 right-1 z-10 flex items-center gap-1">
-        {isEditing ? (
-          <div className="flex items-center gap-1 p-1 rounded-md bg-background/80">
-            <Input 
-              type="number" 
-              value={duration} 
-              onChange={(e) => setDuration(parseInt(e.target.value))} 
-              className="w-16 h-7 text-xs"
-              min="15"
-              step="15"
-            />
-            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={handleUpdate}><Check className="h-4 w-4 text-green-500" /></Button>
-            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={handleCancel}><X className="h-4 w-4 text-red-500" /></Button>
-          </div>
-        ) : (
-          <Button size="icon" variant="ghost" className="h-7 w-7 bg-background/50 hover:bg-background/80" onClick={() => setIsEditing(true)}>
-            <Pencil className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-};
+  const schedulableTasks = tasks.filter(t => t.priority && !t.time);
 
-
-export function TimeBlockingCalendar({ tasks, onDragStart, onDragOver, onDragEnd, onDropOnCalendar, suggestSchedule, draggedTaskId, onUpdateTask }: TimeBlockingCalendarProps) {
   return (
-    <Card className="p-4 md:p-6">
+    <Card className="p-4 md:p-6 overflow-hidden">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
         <h3 className="text-xl font-bold font-headline text-center sm:text-left">Today's Schedule</h3>
         <Button onClick={suggestSchedule} variant="outline" className="shadow-sm">
@@ -88,34 +57,57 @@ export function TimeBlockingCalendar({ tasks, onDragStart, onDragOver, onDragEnd
           Suggest Schedule
         </Button>
       </div>
+
+      <div className="mb-6">
+        <h4 className="font-headline font-semibold mb-3">Tasks to Schedule</h4>
+        <ScrollArea className="h-48 w-full pr-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {schedulableTasks.length > 0 ? (
+              schedulableTasks.map(task => (
+                <SchedulableTask 
+                  key={task.id}
+                  task={task}
+                  onDragStart={onDragStart}
+                  onDragEnd={onDragEnd}
+                  isDragged={draggedTaskId === task.id}
+                  onUpdateTask={onUpdateTask}
+                />
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground col-span-full text-center py-8">
+                Prioritize tasks in section 2 to schedule them here.
+              </p>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+      
       <div className="grid grid-cols-[60px,1fr] gap-x-4">
         {timeSlots.map((time, index) => {
           const taskForSlot = tasks.find(t => t.time === time);
-          const duration = taskForSlot?.duration || 60;
-          const height = duration;
-
+          
           return (
             <React.Fragment key={time}>
-              <div className="text-right text-xs sm:text-sm text-muted-foreground relative -top-1.5">
+              <div className="text-right text-xs sm:text-sm text-muted-foreground relative -top-2">
                 {formatTime12hr(time)}
               </div>
               <div 
                 onDragOver={onDragOver} 
                 onDrop={(e) => onDropOnCalendar(e, time)}
                 className={cn(
-                    "p-1 flex items-start justify-center border-t",
-                    draggedTaskId && !taskForSlot && "bg-primary/5",
-                    index === timeSlots.length -1 && "border-b"
+                  "flex items-start justify-center border-t",
+                  draggedTaskId && !taskForSlot && "bg-primary/5 transition-colors",
+                  index === timeSlots.length - 1 && "border-b",
+                  "relative"
                 )}
-                style={{ height: `${height}px`, minHeight: '60px' }}
+                style={{ height: '60px' }}
               >
                 {taskForSlot && (
-                  <TaskSlot 
+                  <CalendarSlot 
                     task={taskForSlot} 
                     onDragStart={onDragStart} 
                     onDragEnd={onDragEnd} 
                     draggedTaskId={draggedTaskId}
-                    onUpdateTask={onUpdateTask}
                   />
                 )}
               </div>

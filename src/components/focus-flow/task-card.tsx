@@ -7,6 +7,7 @@ interface TaskCardProps {
   onDragStart: (e: React.DragEvent<HTMLDivElement>, taskId: string) => void;
   onDragEnd: () => void;
   isDragged: boolean;
+  className?: string;
 }
 
 const priorityClasses: Record<string, string> = {
@@ -18,7 +19,7 @@ const priorityClasses: Record<string, string> = {
 };
 
 
-export function TaskCard({ task, onDragStart, onDragEnd, isDragged }: TaskCardProps) {
+export function TaskCard({ task, onDragStart, onDragEnd, isDragged, className }: TaskCardProps) {
   const colorClass = task.priority ? priorityClasses[task.priority] : 'bg-card border-border hover:bg-muted';
 
   return (
@@ -29,11 +30,15 @@ export function TaskCard({ task, onDragStart, onDragEnd, isDragged }: TaskCardPr
       className={cn(
         "p-2 rounded-lg border flex items-center gap-2 cursor-grab active:cursor-grabbing transition-all",
         colorClass,
-        isDragged ? 'opacity-30 scale-105 shadow-2xl' : 'opacity-100'
+        isDragged ? 'opacity-30 scale-105 shadow-2xl' : 'opacity-100',
+        className,
       )}
     >
         <GripVertical className="h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
-        <p className="flex-grow text-sm font-medium truncate">{task.content}</p>
+        <div className="flex-grow text-sm font-medium truncate">
+          <p className="font-semibold">{task.content}</p>
+          <p className="text-xs text-muted-foreground">{task.duration || 60} minutes</p>
+        </div>
     </div>
   );
 }
