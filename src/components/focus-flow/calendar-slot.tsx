@@ -1,7 +1,7 @@
 "use client"
 
 import type { Task } from '@/lib/types';
-import { TaskCard } from './task-card';
+import { SchedulableTask } from './schedulable-task';
 import { cn } from '@/lib/utils';
 
 interface CalendarSlotProps {
@@ -10,9 +10,10 @@ interface CalendarSlotProps {
   onDragEnd: () => void;
   draggedTaskId: string | null;
   style: React.CSSProperties;
+  onUpdateTask: (task: Task) => void;
 }
 
-export function CalendarSlot({ task, onDragStart, onDragEnd, draggedTaskId, style }: CalendarSlotProps) {
+export function CalendarSlot({ task, onDragStart, onDragEnd, draggedTaskId, style, onUpdateTask }: CalendarSlotProps) {
   const height = task.duration || 60; // 1px per minute
   
   return (
@@ -22,12 +23,12 @@ export function CalendarSlot({ task, onDragStart, onDragEnd, draggedTaskId, styl
     >
       <div className={cn("p-1 h-full")}>
         <div className="h-full">
-            <TaskCard 
+            <SchedulableTask 
               task={task} 
               onDragStart={onDragStart} 
               onDragEnd={onDragEnd} 
               isDragged={draggedTaskId === task.id}
-              className="h-full"
+              onUpdateTask={onUpdateTask}
             />
         </div>
       </div>

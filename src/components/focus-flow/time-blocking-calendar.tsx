@@ -71,26 +71,24 @@ export function TimeBlockingCalendar({
 
       <div className="mb-6">
         <h4 className="font-headline font-semibold mb-3">Tasks to Schedule</h4>
-        <ScrollArea className="h-48 w-full pr-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {schedulableTasks.length > 0 ? (
-              schedulableTasks.map(task => (
-                <SchedulableTask 
-                  key={task.id}
-                  task={task}
-                  onDragStart={onDragStart}
-                  onDragEnd={onDragEnd}
-                  isDragged={draggedTaskId === task.id}
-                  onUpdateTask={onUpdateTask}
-                />
-              ))
-            ) : (
-              <p className="text-sm text-muted-foreground col-span-full text-center py-8">
-                Prioritize tasks in section 2 to schedule them here.
-              </p>
-            )}
-          </div>
-        </ScrollArea>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {schedulableTasks.length > 0 ? (
+            schedulableTasks.map(task => (
+              <SchedulableTask 
+                key={task.id}
+                task={task}
+                onDragStart={onDragStart}
+                onDragEnd={onDragEnd}
+                isDragged={draggedTaskId === task.id}
+                onUpdateTask={onUpdateTask}
+              />
+            ))
+          ) : (
+            <div className="text-sm text-muted-foreground col-span-full text-center py-8 rounded-lg bg-muted/20">
+              <p>Prioritize tasks in section 2 to schedule them here.</p>
+            </div>
+          )}
+        </div>
       </div>
       
       <div className="grid grid-cols-[60px,1fr] gap-x-4">
@@ -146,6 +144,7 @@ export function TimeBlockingCalendar({
                         onDragEnd={onDragEnd} 
                         draggedTaskId={draggedTaskId}
                         style={{ top: `${top}px` }}
+                        onUpdateTask={onUpdateTask}
                     />
                 )
             })}
