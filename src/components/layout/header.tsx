@@ -1,4 +1,4 @@
-import { Zap } from 'lucide-react';
+import { Waves } from 'lucide-react';
 import Link from 'next/link';
 
 export function Header() {
@@ -6,7 +6,7 @@ export function Header() {
     <header className="p-4 border-b bg-background/80 backdrop-blur-sm sticky top-0 z-10">
       <div className="container mx-auto flex items-center gap-3">
         <Link href="/" className="flex items-center gap-3 text-primary">
-            <Zap className="h-7 w-7" />
+            <Waves className="h-7 w-7" />
             <h1 className="text-2xl font-headline font-bold">FocusFlow</h1>
         </Link>
       </div>
