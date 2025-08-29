@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { SchedulableTask } from './schedulable-task';
 import { CalendarSlot } from './calendar-slot';
-import { Lightbulb } from 'lucide-react';
+import { Lightbulb, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 
@@ -17,6 +17,7 @@ interface TimeBlockingCalendarProps {
   onDragEnd: () => void;
   onDropOnCalendar: (e: React.DragEvent<HTMLDivElement>, time: string) => void;
   suggestSchedule: () => void;
+  resetSchedule: () => void;
   draggedTaskId: string | null;
   onUpdateTask: (task: Task) => void;
 }
@@ -41,7 +42,8 @@ export function TimeBlockingCalendar({
   onDragOver, 
   onDragEnd, 
   onDropOnCalendar, 
-  suggestSchedule, 
+  suggestSchedule,
+  resetSchedule,
   draggedTaskId, 
   onUpdateTask 
 }: TimeBlockingCalendarProps) {
@@ -52,10 +54,16 @@ export function TimeBlockingCalendar({
     <Card className="p-4 md:p-6 overflow-hidden">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
         <h3 className="text-xl font-bold font-headline text-center sm:text-left">Today's Schedule</h3>
-        <Button onClick={suggestSchedule} variant="outline" className="shadow-sm">
-          <Lightbulb className="mr-2 h-4 w-4" />
-          Suggest Schedule
-        </Button>
+        <div className="flex items-center gap-2 justify-center sm:justify-end">
+          <Button onClick={suggestSchedule} variant="outline" className="shadow-sm">
+            <Lightbulb className="mr-2 h-4 w-4" />
+            Suggest Schedule
+          </Button>
+          <Button onClick={resetSchedule} variant="outline" className="shadow-sm">
+            <RotateCcw className="mr-2 h-4 w-4" />
+            Reset Schedule
+          </Button>
+        </div>
       </div>
 
       <div className="mb-6">

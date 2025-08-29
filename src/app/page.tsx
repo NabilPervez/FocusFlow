@@ -123,6 +123,22 @@ export default function Home() {
     })
   };
 
+  const resetSchedule = () => {
+    setTasks(prevTasks =>
+      prevTasks.map(task => {
+        if (task.time) {
+          const { time, ...rest } = task;
+          return rest;
+        }
+        return task;
+      })
+    );
+    toast({
+      title: "Schedule Reset",
+      description: "All scheduled tasks have been returned to the list.",
+    });
+  };
+
 
   return (
     <div className="min-h-screen bg-background text-foreground font-body">
@@ -158,6 +174,7 @@ export default function Home() {
             onDragEnd={handleDragEnd}
             onDropOnCalendar={handleDropOnCalendar}
             suggestSchedule={suggestSchedule}
+            resetSchedule={resetSchedule}
             draggedTaskId={draggedTaskId}
             onUpdateTask={updateTask}
           />
