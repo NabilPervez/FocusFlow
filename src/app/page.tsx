@@ -19,6 +19,7 @@ export default function Home() {
       id: `task-${Date.now()}-${Math.random()}`,
       content,
       matrixCategory,
+      duration: 60, // Default to 60 minutes
     };
     setTasks(prev => [...prev, newTask]);
     if (matrixCategory === 'delete') {
@@ -31,6 +32,10 @@ export default function Home() {
 
   const updateTask = useCallback((updatedTask: Task) => {
     setTasks(prev => prev.map(task => task.id === updatedTask.id ? updatedTask : task));
+  }, [setTasks]);
+
+  const deleteTask = useCallback((taskId: string) => {
+    setTasks(prev => prev.filter(task => task.id !== taskId));
   }, [setTasks]);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, taskId: string) => {
@@ -83,6 +88,7 @@ export default function Home() {
             id: task.id,
             content: task.content,
             matrixCategory: task.matrixCategory,
+            duration: task.duration,
         });
     }
   };
@@ -125,7 +131,7 @@ export default function Home() {
         <section id="eisenhower-matrix">
           <h2 className="text-3xl font-headline font-bold mb-4 text-center">1. Capture & Categorize</h2>
           <p className="text-center text-muted-foreground mb-6 max-w-2xl mx-auto">Add your tasks to the Eisenhower Matrix. What's important? What's urgent? This helps you get a clear overview of everything on your plate.</p>
-          <EisenhowerMatrix onAddTask={handleAddTask} />
+          <EisenhowerMatrix tasks={tasks} onAddTask={handleAddTask} onDeleteTask={deleteTask} />
         </section>
 
         <section id="abcde-prioritization">
@@ -153,6 +159,7 @@ export default function Home() {
             onDropOnCalendar={handleDropOnCalendar}
             suggestSchedule={suggestSchedule}
             draggedTaskId={draggedTaskId}
+            onUpdateTask={updateTask}
           />
         </section>
       </main>

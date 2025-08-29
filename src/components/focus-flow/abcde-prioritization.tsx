@@ -61,13 +61,13 @@ export function AbcdePrioritization({ tasks, onDragStart, onDragOver, onDragEnd,
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 xl:col-span-2">
         {priorities.map(p => {
-          const priorityTasks = tasks.filter(t => t.priority === p && !t.time);
+          const priorityTasks = tasks.filter(t => t.priority === p);
           return (
             <div 
               key={p} 
               onDragOver={onDragOver} 
               onDrop={(e) => onDropOnPriority(e, p)} 
-              className={cn("bg-card rounded-lg border-2 flex flex-col transition-all", priorityColors[p], draggedTaskId && "bg-primary/5")}
+              className={cn("bg-card rounded-lg border-2 flex flex-col transition-all", priorityColors[p], draggedTaskId && !tasks.find(t => t.id === draggedTaskId)?.priority && "bg-primary/5")}
             >
               <div className={cn("p-2 text-center border-b-2", priorityColors[p])}>
                 <h3 className="font-bold font-headline text-lg">{p}</h3>

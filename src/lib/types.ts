@@ -7,4 +7,5 @@ export interface Task {
   matrixCategory: MatrixCategory;
   priority?: Priority;
   time?: string; // e.g., "08:00"
+  duration?: number; // in minutes
 }
