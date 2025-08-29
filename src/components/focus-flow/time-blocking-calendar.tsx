@@ -15,7 +15,7 @@ interface TimeBlockingCalendarProps {
   onDragStart: (e: React.DragEvent<HTMLDivElement>, taskId: string) => void;
   onDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
   onDragEnd: () => void;
-  onDropOnCalendar: (e: React.DragEvent<HTMLDivElement>, time: string, startMinutes: number) => void;
+  onDropOnCalendar: (e: React.DragEvent<HTMLDivElement>, time: string) => void;
   suggestSchedule: () => void;
   resetSchedule: () => void;
   draggedTaskId: string | null;
@@ -50,19 +50,8 @@ export function TimeBlockingCalendar({
   onUpdateTask 
 }: TimeBlockingCalendarProps) {
   
-  const schedulableTasks = tasks.filter(t => t.priority && !t.time);
+  const schedulableTasks = tasks.filter(t => t.priority && !t.time && t.matrixCategory !== 'delete' && t.matrixCategory !== 'delegate');
   const scheduledTasks = tasks.filter(t => t.time);
-
-  // Map tasks to their start minute for easier lookup
-  const tasksByStartMinute = new Map<number, Task>();
-  scheduledTasks.forEach(task => {
-    if (task.time) {
-        const [h, m] = task.time.split(':').map(Number);
-        const startMinutes = (h * 60) + m;
-        tasksByStartMinute.set(startMinutes, task);
-    }
-  });
-
 
   return (
     <Card className="p-4 md:p-6 overflow-hidden">
@@ -121,7 +110,7 @@ export function TimeBlockingCalendar({
         </div>
         <div className="relative">
             {/* Render drop zones and grid lines */}
-            {timeSlots.map((time, index) => {
+            {timeSlots.map((time) => {
                 const [h, m] = time.split(':').map(Number);
                 const startMinutes = (h * 60) + m;
                 const isHour = m === 0;
@@ -130,13 +119,13 @@ export function TimeBlockingCalendar({
                     <div 
                         key={time}
                         onDragOver={onDragOver} 
-                        onDrop={(e) => onDropOnCalendar(e, time, startMinutes)}
+                        onDrop={(e) => onDropOnCalendar(e, time)}
                         className={cn(
                             "absolute w-full border-t",
                             isHour ? 'border-border' : 'border-border/50 border-dashed',
                             draggedTaskId && "bg-primary/5 transition-colors",
                         )}
-                        style={{ top: `${(startMinutes - 8 * 60) / 2}px`, height: '30px' }}
+                        style={{ top: `${(startMinutes - 8 * 60)}px`, height: '30px' }}
                     />
                 );
             })}

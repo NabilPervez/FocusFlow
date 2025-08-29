@@ -85,7 +85,7 @@ export default function Home() {
 
     // Check for overlap with any other task
     const isOverlapping = tasks.some(existingTask => {
-      // Don't check against the task being dragged
+      // Don't check against the task being dragged, and only check scheduled tasks
       if (existingTask.id === taskId || !existingTask.time) return false;
       return doesOverlap(potentialNewTask, existingTask);
     });
@@ -99,11 +99,7 @@ export default function Home() {
       return;
     }
 
-    // Proceed with update if no overlap
-    let newTasks = tasks.map(t =>
-      t.id === taskId ? potentialNewTask : t
-    );
-    setTasks(newTasks);
+    updateTask(potentialNewTask);
   };
 
   const handleDropOnUnprioritized = (e: React.DragEvent<HTMLDivElement>) => {
@@ -122,69 +118,70 @@ export default function Home() {
   const suggestSchedule = () => {
     let updatedTasks = [...tasks];
 
-    // Separate scheduled tasks from unscheduled ones
     const scheduledTasks = updatedTasks.filter(t => t.time);
-    const unscheduledTasks = updatedTasks.filter(t => !t.time && t.priority && ['A', 'B', 'C'].includes(t.priority));
-
-    // Sort tasks to be scheduled by priority
-    unscheduledTasks.sort((a, b) => (a.priority || 'Z').localeCompare(b.priority || 'Z'));
+    const unscheduledTasks = updatedTasks
+      .filter(t => !t.time && t.priority && ['A', 'B', 'C'].includes(t.priority))
+      .sort((a, b) => (a.priority || 'Z').localeCompare(b.priority || 'Z'));
     
-    // Create a timeline of busy slots from already scheduled tasks
     const busySlots: { start: number; end: number }[] = scheduledTasks.map(t => {
         const start = timeToMinutes(t.time!);
         const end = start + (t.duration || 60);
         return { start, end };
     }).sort((a,b) => a.start - b.start);
 
-    const calendarStart = 8 * 60; // 8 AM in minutes
-    const calendarEnd = 18 * 60;   // 6 PM in minutes
+    const calendarStart = 8 * 60; // 8 AM
+    const calendarEnd = 18 * 60;   // 6 PM
     let scheduledCount = 0;
 
     for (const task of unscheduledTasks) {
-        let findSlot = false;
         let potentialStartTime = calendarStart;
-        
-        while (!findSlot && potentialStartTime < calendarEnd) {
+        let slotFound = false;
+
+        while (potentialStartTime < calendarEnd) {
             const potentialEndTime = potentialStartTime + (task.duration || 60);
-            if (potentialEndTime > calendarEnd) break; // Task doesn't fit in the calendar
+            if (potentialEndTime > calendarEnd) break;
 
             let isOverlapping = false;
             for (const busy of busySlots) {
                 if (potentialStartTime < busy.end && potentialEndTime > busy.start) {
                     isOverlapping = true;
-                    // Jump to the end of the current busy slot to find the next available time
-                    potentialStartTime = busy.end; 
+                    potentialStartTime = busy.end; // Jump to the end of the conflicting slot
                     break;
                 }
             }
 
             if (!isOverlapping) {
-                // Found a free slot
                 const hours = Math.floor(potentialStartTime / 60);
                 const minutes = potentialStartTime % 60;
                 const newTime = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
                 
-                // Find the original task and update its time
                 const taskIndex = updatedTasks.findIndex(t => t.id === task.id);
                 if (taskIndex !== -1) {
                     updatedTasks[taskIndex].time = newTime;
                 }
                 
-                // Add this newly scheduled task to busy slots and re-sort
                 busySlots.push({ start: potentialStartTime, end: potentialEndTime });
                 busySlots.sort((a, b) => a.start - b.start);
                 
                 scheduledCount++;
-                findSlot = true; // Exit the while loop for this task
+                slotFound = true;
+                break; // Exit while loop and move to next task
             }
         }
     }
 
     setTasks(updatedTasks);
-    toast({
-      title: "Schedule Suggested",
-      description: `We've placed ${scheduledCount} of your top-priority tasks on the calendar.`,
-    })
+    if (scheduledCount > 0) {
+        toast({
+          title: "Schedule Suggested",
+          description: `We've placed ${scheduledCount} of your top-priority tasks on the calendar.`,
+        });
+    } else {
+        toast({
+          title: "No Tasks to Schedule",
+          description: "Could not find a time slot for any unscheduled high-priority tasks.",
+        });
+    }
   };
 
   const resetSchedule = () => {
