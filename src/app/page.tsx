@@ -106,12 +106,8 @@ export default function Home() {
     const taskId = e.dataTransfer.getData('taskId');
     const task = tasks.find(t => t.id === taskId);
     if (task) {
-        updateTask({
-            id: task.id,
-            content: task.content,
-            matrixCategory: task.matrixCategory,
-            duration: task.duration,
-        });
+        const { priority, time, ...rest } = task;
+        updateTask(rest);
     }
   };
 

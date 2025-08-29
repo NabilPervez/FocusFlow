@@ -71,7 +71,7 @@ export function TimeBlockingCalendar({
 
       <div className="mb-6">
         <h4 className="font-headline font-semibold mb-3">Tasks to Schedule</h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {schedulableTasks.length > 0 ? (
             schedulableTasks.map(task => (
               <SchedulableTask 
